@@ -130,7 +130,7 @@ The server will start at `http://localhost:8080`
 
 ```
 [dependencies]
-ignitia = { path = "../mini-web-framework", features = ["websocket"] }
+ignitia = { version = "0.2.4", features = ["websocket"] }
 tokio = { version = "1", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
