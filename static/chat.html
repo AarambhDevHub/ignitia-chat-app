@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Chat - Chat App</title>
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+            body {
+                font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+                background: #f0f2f5;
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+            }
+            .header {
+                background: #667eea;
+                color: white;
+                padding: 15px 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            }
+            .chat-wrapper {
+                flex: 1;
+                display: flex;
+                max-width: 1400px;
+                width: 100%;
+                margin: 20px auto;
+                gap: 20px;
+                overflow: hidden;
+            }
+            .users-sidebar {
+                width: 320px;
+                background: white;
+                border-radius: 10px;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+                display: flex;
+                flex-direction: column;
+            }
+            .sidebar-header {
+                padding: 20px;
+                border-bottom: 1px solid #f0f0f0;
+            }
+            .sidebar-header h2 {
+                font-size: 18px;
+                color: #333;
+                margin-bottom: 10px;
+            }
+            .search-box input {
+                width: 100%;
+                padding: 10px 15px;
+                border: 1px solid #ddd;
+                border-radius: 20px;
+                font-size: 14px;
+                outline: none;
+            }
+            .users-list {
+                flex: 1;
+                overflow-y: auto;
+            }
+            .user-item {
+                padding: 15px 20px;
+                border-bottom: 1px solid #f0f0f0;
+                cursor: pointer;
+                transition: background 0.2s;
+            }
+            .user-item:hover {
+                background: #f8f9fa;
+            }
+            .user-item.active {
+                background: #e7eaf5;
+            }
+            .user-item h3 {
+                font-size: 15px;
+                color: #333;
+                margin-bottom: 3px;
+            }
+            .user-item p {
+                font-size: 13px;
+                color: #666;
+            }
+            .chat-container {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                background: white;
+                border-radius: 10px;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            }
+            .chat-header {
+                padding: 15px 20px;
+                border-bottom: 1px solid #f0f0f0;
+                background: #f8f9fa;
+                display: none;
+            }
+            .chat-header.active {
+                display: block;
+            }
+            .chat-header h2 {
+                font-size: 16px;
+                color: #333;
+            }
+            .messages {
+                flex: 1;
+                overflow-y: auto;
+                padding: 20px;
+                background: #fafafa;
+            }
+            .message {
+                margin-bottom: 15px;
+                display: flex;
+                align-items: flex-start;
+            }
+            .message.sent {
+                justify-content: flex-end;
+            }
+            .message-content {
+                max-width: 60%;
+                padding: 10px 15px;
+                border-radius: 10px;
+                word-wrap: break-word;
+            }
+            .message.received .message-content {
+                background: white;
+                color: #333;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            }
+            .message.sent .message-content {
+                background: #667eea;
+                color: white;
+            }
+            .message-input {
+                display: none;
+                padding: 15px 20px;
+                border-top: 1px solid #f0f0f0;
+                background: white;
+            }
+            .message-input.active {
+                display: flex;
+                gap: 10px;
+            }
+            .message-input input {
+                flex: 1;
+                padding: 10px 15px;
+                border: 1px solid #ddd;
+                border-radius: 25px;
+                outline: none;
+                font-size: 14px;
+            }
+            .message-input button {
+                padding: 10px 25px;
+                background: #667eea;
+                color: white;
+                border: none;
+                border-radius: 25px;
+                cursor: pointer;
+                font-size: 14px;
+                transition: background 0.2s;
+            }
+            .message-input button:hover {
+                background: #5568d3;
+            }
+            .message-input button:disabled {
+                background: #ccc;
+                cursor: not-allowed;
+            }
+            .btn-search,
+            .btn-logout {
+                padding: 8px 20px;
+                background: white;
+                color: #667eea;
+                border: none;
+                border-radius: 5px;
+                cursor: pointer;
+                margin-left: 10px;
+                text-decoration: none;
+                transition: background 0.2s;
+            }
+            .btn-search:hover,
+            .btn-logout:hover {
+                background: #f0f0f0;
+            }
+            .empty-state {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                height: 100%;
+                color: #999;
+                padding: 40px;
+            }
+            .empty-state svg {
+                width: 80px;
+                height: 80px;
+                margin-bottom: 20px;
+                opacity: 0.3;
+            }
+            .connection-status {
+                padding: 5px 10px;
+                border-radius: 5px;
+                font-size: 12px;
+                margin-left: 10px;
+            }
+            .connected {
+                background: #4caf50;
+                color: white;
+            }
+            .disconnected {
+                background: #f44336;
+                color: white;
+            }
+            .reconnecting {
+                background: #ff9800;
+                color: white;
+            }
+            .no-users {
+                text-align: center;
+                padding: 40px 20px;
+                color: #999;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="header">
+            <div style="display: flex; align-items: center">
+                <h1>Chat App</h1>
+                <span id="status" class="connection-status disconnected"
+                    >Disconnected</span
+                >
+            </div>
+            <div>
+                <a href="/search.html" class="btn-search">Find Users</a>
+                <button class="btn-logout" onclick="logout()">Logout</button>
+            </div>
+        </div>
+
+        <div class="chat-wrapper">
+            <div class="users-sidebar">
+                <div class="sidebar-header">
+                    <h2>Conversations</h2>
+                    <div class="search-box">
+                        <input
+                            type="text"
+                            id="userSearch"
+                            placeholder="Search users..."
+                            autocomplete="off"
+                        />
+                    </div>
+                </div>
+                <div class="users-list" id="usersList">
+                    <div class="no-users">Loading users...</div>
+                </div>
+            </div>
+
+            <div class="chat-container">
+                <div class="chat-header" id="chatHeader">
+                    <h2 id="currentUserName"></h2>
+                </div>
+                <div class="messages" id="messages">
+                    <div class="empty-state">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+                            ></path>
+                        </svg>
+                        <p>Select a user to start chatting</p>
+                    </div>
+                </div>
+                <div class="message-input" id="messageInput">
+                    <input
+                        type="text"
+                        id="messageText"
+                        placeholder="Type a message..."
+                        autocomplete="off"
+                    />
+                    <button onclick="sendMessage()" id="sendBtn">Send</button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            const token = localStorage.getItem("token");
+            const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+            if (!token || !user.id) {
+                window.location.href = "/login.html";
+            }
+
+            let ws = null;
+            let currentChatUser = null;
+            let currentChatUserName = null;
+            let reconnectAttempts = 0;
+            const maxReconnectAttempts = 5;
+            const statusEl = document.getElementById("status");
+            let allUsers = [];
+
+            const params = new URLSearchParams(window.location.search);
+            const chatUserId = params.get("user");
+
+            // Initialize
+            loadUsers();
+            connectWebSocket();
+
+            async function loadUsers() {
+                try {
+                    const response = await fetch("/api/users/search?q=", {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+
+                    if (response.ok) {
+                        allUsers = await response.json();
+                        console.log("Loaded users:", allUsers);
+                        displayUsersList(allUsers);
+
+                        // If there's a user in URL, select them
+                        if (chatUserId) {
+                            const selectedUser = allUsers.find(
+                                (u) => u.id === chatUserId,
+                            );
+                            if (selectedUser) {
+                                selectUser(
+                                    selectedUser.id,
+                                    selectedUser.username,
+                                );
+                            }
+                        }
+                    } else {
+                        console.error("Failed to load users");
+                        document.getElementById("usersList").innerHTML =
+                            '<div class="no-users">Failed to load users. Please refresh.</div>';
+                    }
+                } catch (error) {
+                    console.error("Failed to load users:", error);
+                    document.getElementById("usersList").innerHTML =
+                        '<div class="no-users">Network error. Please refresh.</div>';
+                }
+            }
+
+            function displayUsersList(users) {
+                const usersListDiv = document.getElementById("usersList");
+
+                if (!users || users.length === 0) {
+                    usersListDiv.innerHTML =
+                        '<div class="no-users">No users found</div>';
+                    return;
+                }
+
+                usersListDiv.innerHTML = users
+                    .map(
+                        (u) => `
+                <div class="user-item ${currentChatUser === u.id ? "active" : ""}"
+                     onclick="selectUser('${u.id}', '${escapeHtml(u.username)}')">
+                    <h3>${escapeHtml(u.username)}</h3>
+                    ${u.fullname ? `<p>${escapeHtml(u.fullname)}</p>` : ""}
+                </div>
+            `,
+                    )
+                    .join("");
+            }
+
+            function escapeHtml(text) {
+                const div = document.createElement("div");
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            let searchTimeout;
+            document
+                .getElementById("userSearch")
+                .addEventListener("input", (e) => {
+                    clearTimeout(searchTimeout);
+                    const query = e.target.value.trim().toLowerCase();
+
+                    if (!query) {
+                        displayUsersList(allUsers);
+                        return;
+                    }
+
+                    searchTimeout = setTimeout(() => {
+                        const filtered = allUsers.filter(
+                            (u) =>
+                                u.username.toLowerCase().includes(query) ||
+                                (u.fullname &&
+                                    u.fullname.toLowerCase().includes(query)),
+                        );
+                        displayUsersList(filtered);
+                    }, 300);
+                });
+
+            function selectUser(userId, username) {
+                currentChatUser = userId;
+                currentChatUserName = username;
+
+                window.history.pushState({}, "", `?user=${userId}`);
+
+                displayUsersList(allUsers);
+                document.getElementById("chatHeader").classList.add("active");
+                document.getElementById("currentUserName").textContent =
+                    username;
+                document.getElementById("messageInput").classList.add("active");
+
+                loadChat(userId);
+            }
+
+            function connectWebSocket() {
+                const protocol =
+                    window.location.protocol === "https:" ? "wss:" : "ws:";
+                const wsUrl = `${protocol}//${window.location.host}/ws/chat?token=${encodeURIComponent(token)}`;
+
+                ws = new WebSocket(wsUrl);
+
+                ws.onopen = () => {
+                    console.log("WebSocket connected");
+                    statusEl.textContent = "Connected";
+                    statusEl.className = "connection-status connected";
+                    reconnectAttempts = 0;
+                };
+
+                ws.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        if (
+                            data.type === "message" &&
+                            data.from_user_id === currentChatUser
+                        ) {
+                            displayMessage(data.content, false);
+                        }
+                    } catch (error) {
+                        console.error("Error parsing message:", error);
+                    }
+                };
+
+                ws.onerror = (error) => {
+                    console.error("WebSocket error:", error);
+                    statusEl.textContent = "Error";
+                    statusEl.className = "connection-status disconnected";
+                };
+
+                ws.onclose = () => {
+                    statusEl.textContent = "Disconnected";
+                    statusEl.className = "connection-status disconnected";
+
+                    if (reconnectAttempts < maxReconnectAttempts) {
+                        reconnectAttempts++;
+                        setTimeout(connectWebSocket, 2000 * reconnectAttempts);
+                    }
+                };
+            }
+
+            async function loadChat(userId) {
+                try {
+                    const response = await fetch(`/api/messages/${userId}`, {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+
+                    if (response.ok) {
+                        const messages = await response.json();
+                        const messagesDiv = document.getElementById("messages");
+                        messagesDiv.innerHTML = "";
+
+                        messages.reverse().forEach((msg) => {
+                            const isSent = msg.sender_id === user.id;
+                            displayMessage(msg.content, isSent);
+                        });
+
+                        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                    }
+                } catch (error) {
+                    console.error("Failed to load messages:", error);
+                }
+            }
+
+            function displayMessage(content, isSent) {
+                const messagesDiv = document.getElementById("messages");
+                const messageDiv = document.createElement("div");
+                messageDiv.className = `message ${isSent ? "sent" : "received"}`;
+
+                const contentDiv = document.createElement("div");
+                contentDiv.className = "message-content";
+                contentDiv.textContent = content;
+
+                messageDiv.appendChild(contentDiv);
+                messagesDiv.appendChild(messageDiv);
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }
+
+            async function sendMessage() {
+                const input = document.getElementById("messageText");
+                const content = input.value.trim();
+                const sendBtn = document.getElementById("sendBtn");
+
+                if (
+                    !content ||
+                    !currentChatUser ||
+                    !ws ||
+                    ws.readyState !== WebSocket.OPEN
+                ) {
+                    return;
+                }
+
+                sendBtn.disabled = true;
+
+                try {
+                    const wsMessage = {
+                        type: "message",
+                        from_user_id: user.id,
+                        from_username: user.username,
+                        to_user_id: currentChatUser,
+                        content: content,
+                        timestamp: new Date().toISOString(),
+                    };
+
+                    ws.send(JSON.stringify(wsMessage));
+                    displayMessage(content, true);
+                    input.value = "";
+                } catch (error) {
+                    console.error("Failed to send message:", error);
+                } finally {
+                    sendBtn.disabled = false;
+                    input.focus();
+                }
+            }
+
+            document
+                .getElementById("messageText")
+                .addEventListener("keypress", (e) => {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        sendMessage();
+                    }
+                });
+
+            function logout() {
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                if (ws) ws.close();
+                window.location.href = "/login.html";
+            }
+
+            window.addEventListener("beforeunload", () => {
+                if (ws) ws.close();
+            });
+        </script>
+    </body>
+</html>
