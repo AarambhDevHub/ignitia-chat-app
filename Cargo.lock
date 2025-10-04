@@ -1022,6 +1022,8 @@ dependencies = [
 [[package]]
 name = "ignitia"
 version = "0.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "520e629828e7090b53df761ae703d2c1a5e89741570072804f5caa3018a75b1d"
 dependencies = [
  "ahash",
  "arc-swap",
